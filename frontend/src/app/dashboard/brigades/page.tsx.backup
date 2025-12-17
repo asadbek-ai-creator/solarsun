@@ -1,0 +1,390 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { api } from '@/lib/api';
+import type { Brigade } from '@/types';
+import AlertCard from '@/components/AlertCard';
+
+export default function BrigadesPage() {
+    const [brigades, setBrigades] = useState<Brigade[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [showAssignModal, setShowAssignModal] = useState(false);
+    const [selectedBrigade, setSelectedBrigade] = useState<Brigade | null>(null);
+    const [clients, setClients] = useState<any[]>([]);
+    const [selectedClientId, setSelectedClientId] = useState('');
+    const [assigning, setAssigning] = useState(false);
+
+    // Form State
+    const [newBrigade, setNewBrigade] = useState({
+        name: '',
+        leaderName: '',
+        phoneNumber: '',
+        positions: '',
+        members: '',
+        assignToProject: false,
+        selectedProjectId: '',
+    });
+    const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        fetchBrigades();
+    }, []);
+
+    useEffect(() => {
+        if (showAddModal) {
+            fetchClients();
+        }
+    }, [showAddModal]);
+
+    const fetchBrigades = async () => {
+        try {
+            const data = await api.getAllBrigades();
+            setBrigades(data);
+        } catch (err: any) {
+            setError(err.response?.data?.error || 'Failed to load brigades');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchClients = async () => {
+        try {
+            const data = await api.getAllClients();
+            // Only show clients that are NEW or IN_PROGRESS and don't have a brigade assigned
+            setClients(data.filter((c: any) => c.status !== 'COMPLETED' && !c.assignedBrigadeId));
+        } catch (err: any) {
+            console.error('Failed to load clients:', err);
+        }
+    };
+
+    const handleOpenAssignModal = async (brigade: Brigade) => {
+        setSelectedBrigade(brigade);
+        await fetchClients();
+        setShowAssignModal(true);
+    };
+
+    const handleAssignBrigade = async () => {
+        if (!selectedBrigade || !selectedClientId) {
+            alert('Please select a project');
+            return;
+        }
+
+        setAssigning(true);
+        try {
+            await api.assignBrigadeToProject(selectedBrigade.id, selectedClientId);
+            setShowAssignModal(false);
+            setSelectedBrigade(null);
+            setSelectedClientId('');
+            fetchBrigades();
+        } catch (err: any) {
+            alert(err.response?.data?.error || 'Failed to assign brigade');
+        } finally {
+            setAssigning(false);
+        }
+    };
+
+    const handleAddBrigade = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        try {
+            const createdBrigade = await api.createBrigade({
+                name: newBrigade.name,
+                leaderName: newBrigade.leaderName || undefined,
+                phoneNumber: newBrigade.phoneNumber || undefined,
+                positions: newBrigade.positions || undefined,
+                members: newBrigade.members ? Number(newBrigade.members) : 1,
+            });
+
+            // If "Assign to Project" is checked, assign the brigade
+            if (newBrigade.assignToProject && newBrigade.selectedProjectId) {
+                await api.assignBrigadeToProject(createdBrigade.id, newBrigade.selectedProjectId);
+            }
+
+            setShowAddModal(false);
+            setNewBrigade({
+                name: '',
+                leaderName: '',
+                phoneNumber: '',
+                positions: '',
+                members: '',
+                assignToProject: false,
+                selectedProjectId: '',
+            });
+            fetchBrigades();
+        } catch (err: any) {
+            alert(err.response?.data?.error || 'Failed to create brigade');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const freeBrigades = brigades.filter(b => b.status === 'FREE');
+    const busyBrigades = brigades.filter(b => b.status === 'BUSY');
+
+    if (loading) {
+        return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px' }}>
+                <div className="spinner"></div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="fade-in">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-2xl)' }}>
+                <div>
+                    <h1 style={{ fontSize: '2.5rem', marginBottom: 'var(--spacing-sm)' }}>Brigades</h1>
+                    <p style={{ color: 'var(--color-text-secondary)', fontSize: '1.1rem' }}>
+                        Manage installation teams and their assignments
+                    </p>
+                </div>
+                <button className="btn btn-primary" onClick={() => setShowAddModal(true)}>
+                    + Add Brigade
+                </button>
+            </div>
+
+            {error && (
+                <AlertCard type="error" title="Error" message={error} />
+            )}
+
+            {/* Status Summary */}
+            <div className="grid grid-cols-2" style={{ marginBottom: 'var(--spacing-2xl)' }}>
+                <div className="card" style={{ borderLeft: '4px solid var(--color-success)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                            <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--spacing-sm)' }}>
+                                Free Brigades
+                            </p>
+                            <h2 style={{ fontSize: '3rem', margin: 0, color: 'var(--color-success)' }}>
+                                {freeBrigades.length}
+                            </h2>
+                        </div>
+                        <div style={{ fontSize: '4rem', opacity: 0.3 }}>✓</div>
+                    </div>
+                </div>
+
+                <div className="card" style={{ borderLeft: '4px solid var(--color-warning)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                            <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--spacing-sm)' }}>
+                                Busy Brigades
+                            </p>
+                            <h2 style={{ fontSize: '3rem', margin: 0, color: 'var(--color-warning)' }}>
+                                {busyBrigades.length}
+                            </h2>
+                        </div>
+                        <div style={{ fontSize: '4rem', opacity: 0.3 }}>⚡</div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Brigades Grid */}
+            <div>
+                <h3 style={{ marginBottom: 'var(--spacing-lg)' }}>All Teams</h3>
+                <div className="grid grid-cols-2" style={{ gap: 'var(--spacing-lg)' }}>
+                    {brigades.length === 0 ? (
+                        <div className="card" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 'var(--spacing-2xl)' }}>
+                            <p style={{ fontSize: '3rem', marginBottom: 'var(--spacing-md)' }}>👷</p>
+                            <h3>No brigades found</h3>
+                            <p style={{ color: 'var(--color-text-secondary)' }}>
+                                Add your first brigade to start managing teams
+                            </p>
+                        </div>
+                    ) : (
+                        brigades.map((brigade) => {
+                            const activeAssignment = brigade.assignments?.find(a => !a.endDate);
+                            const isBusy = brigade.status === 'BUSY';
+
+                            return (
+                                <div
+                                    key={brigade.id}
+                                    className="card"
+                                    style={{
+                                        borderLeft: `4px solid ${isBusy ? 'var(--color-warning)' : 'var(--color-success)'}`
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 'var(--spacing-md)' }}>
+                                        <div>
+                                            <h3 style={{ margin: 0, marginBottom: 'var(--spacing-xs)' }}>{brigade.name}</h3>
+                                            <p style={{ color: 'var(--color-text-secondary)', margin: 0, fontSize: '0.9rem' }}>
+                                                👥 {brigade.members} member{brigade.members !== 1 ? 's' : ''}
+                                            </p>
+                                            {brigade.leaderName && (
+                                                <p style={{ color: 'var(--color-text-secondary)', margin: '0.25rem 0 0 0', fontSize: '0.9rem' }}>
+                                                    👤 {brigade.leaderName}
+                                                </p>
+                                            )}
+                                            {brigade.phoneNumber && (
+                                                <p style={{ color: 'var(--color-text-secondary)', margin: '0.25rem 0 0 0', fontSize: '0.9rem' }}>
+                                                    📞 {brigade.phoneNumber}
+                                                </p>
+                                            )}
+                                            {brigade.positions && (
+                                                <p style={{ color: 'var(--color-text-secondary)', margin: '0.25rem 0 0 0', fontSize: '0.9rem' }}>
+                                                    💼 {brigade.positions}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <span className={`badge ${isBusy ? 'badge-warning' : 'badge-success'}`}>
+                                            {isBusy ? '⚡ Busy' : '✓ Free'}
+                                        </span>
+                                    </div>
+
+                                    {activeAssignment && (
+                                        <div
+                                            style={{
+                                                background: 'var(--color-bg-tertiary)',
+                                                padding: 'var(--spacing-md)',
+                                                borderRadius: 'var(--radius-md)',
+                                                marginTop: 'var(--spacing-md)'
+                                            }}
+                                        >
+                                            <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginBottom: 'var(--spacing-xs)' }}>
+                                                Current Assignment
+                                            </p>
+                                            <p style={{ fontWeight: '600', margin: 0 }}>
+                                                {activeAssignment.client?.name || 'Client'}
+                                            </p>
+                                            {activeAssignment.location && (
+                                                <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: '0.25rem 0 0 0' }}>
+                                                    📍 {activeAssignment.location}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {!activeAssignment && (
+                                        <div style={{ marginTop: 'var(--spacing-md)' }}>
+                                            <button
+                                                className="btn btn-secondary btn-sm w-full"
+                                                onClick={() => handleOpenAssignModal(brigade)}
+                                            >
+                                                Assign to Project
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+            </div>
+
+            {/* Add Brigade Modal */}
+            {showAddModal && (
+                <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+                    <div className="modal" onClick={(e) => e.stopPropagation()}>
+                        <h2 style={{ marginBottom: 'var(--spacing-xl)' }}>Add New Brigade</h2>
+
+                        <form onSubmit={handleAddBrigade}>
+                            <div className="input-group">
+                                <label className="label">Brigade Name</label>
+                                <input
+                                    type="text"
+                                    className="input"
+                                    value={newBrigade.name}
+                                    onChange={(e) => setNewBrigade({ ...newBrigade, name: e.target.value })}
+                                    required
+                                    placeholder="Team Alpha"
+                                />
+                            </div>
+
+                            <div className="input-group">
+                                <label className="label">Leader Name (Optional)</label>
+                                <input
+                                    type="text"
+                                    className="input"
+                                    value={newBrigade.leaderName}
+                                    onChange={(e) => setNewBrigade({ ...newBrigade, leaderName: e.target.value })}
+                                    placeholder="John Smith"
+                                />
+                            </div>
+
+                            <div className="input-group">
+                                <label className="label">Phone Number (Optional)</label>
+                                <input
+                                    type="tel"
+                                    className="input"
+                                    value={newBrigade.phoneNumber}
+                                    onChange={(e) => setNewBrigade({ ...newBrigade, phoneNumber: e.target.value })}
+                                    placeholder="+998 90 123 45 67"
+                                />
+                            </div>
+
+                            <div className="input-group">
+                                <label className="label">Positions (Optional)</label>
+                                <input
+                                    type="text"
+                                    className="input"
+                                    value={newBrigade.positions}
+                                    onChange={(e) => setNewBrigade({ ...newBrigade, positions: e.target.value })}
+                                    placeholder="2 Electricians, 1 Helper"
+                                />
+                            </div>
+
+                            <div className="input-group">
+                                <label className="label">Number of Members</label>
+                                <input
+                                    type="number"
+                                    className="input"
+                                    value={newBrigade.members}
+                                    onChange={(e) => setNewBrigade({ ...newBrigade, members: e.target.value })}
+                </div>
+            )}
+
+                            {/* Assign Brigade Modal */}
+                            {showAssignModal && selectedBrigade && (
+                                <div className="modal-overlay" onClick={() => setShowAssignModal(false)}>
+                                    <div className="modal" onClick={(e) => e.stopPropagation()}>
+                                        <h2 style={{ marginBottom: 'var(--spacing-xl)' }}>
+                                            Assign {selectedBrigade.name} to Project
+                                        </h2>
+
+                                        <div className="input-group">
+                                            <label className="label">Select Project</label>
+                                            <select
+                                                className="input"
+                                                value={selectedClientId}
+                                                onChange={(e) => setSelectedClientId(e.target.value)}
+                                                required
+                                            >
+                                                <option value="">-- Select a project --</option>
+                                                {clients.map((client) => (
+                                                    <option key={client.id} value={client.id}>
+                                                        {client.name} - {client.address}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {clients.length === 0 && (
+                                                <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem', marginTop: 'var(--spacing-sm)' }}>
+                                                    No available projects. All projects are either completed or already assigned.
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div style={{ display: 'flex', gap: 'var(--spacing-md)', marginTop: 'var(--spacing-xl)' }}>
+                                            <button
+                                                type="button"
+                                                className="btn btn-secondary w-full"
+                                                onClick={() => setShowAssignModal(false)}
+                                                disabled={assigning}
+                                            >
+                                                Cancel
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-primary w-full"
+                                                onClick={handleAssignBrigade}
+                                                disabled={assigning || !selectedClientId}
+                                            >
+                                                {assigning ? 'Assigning...' : 'Assign Brigade'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                    </div>
+                    );
+}

@@ -1,0 +1,11 @@
+{
+    // Disable spell checker for JSON files
+    "cSpell.enableFiletypes": [
+        "!json",
+        "!jsonc"
+    ],
+    // Alternative: Ignore files in locales folder
+    "cSpell.ignorePaths": [
+        "src/locales/**/*.json"
+    ]
+}

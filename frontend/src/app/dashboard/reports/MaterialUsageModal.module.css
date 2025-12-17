@@ -1,0 +1,272 @@
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal {
+    background: white;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 900px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.header {
+    position: relative;
+    padding: 24px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.closeButton {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #9ca3af;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.closeButton:hover {
+    background-color: #f3f4f6;
+    color: #374151;
+}
+
+.title {
+    margin: 0 0 8px 0;
+    font-size: 1.5rem;
+    color: #111827;
+    font-weight: 700;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.titleIcon {
+    font-size: 1.5rem;
+}
+
+.subtitle {
+    text-align: center;
+    font-size: 1rem;
+    color: #6b7280;
+    margin: 0;
+}
+
+.content {
+    padding: 24px;
+}
+
+.loadingContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    gap: 16px;
+}
+
+.error {
+    padding: 12px;
+    background-color: #fee2e2;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    color: #dc2626;
+    font-size: 0.875rem;
+}
+
+.emptyState {
+    text-align: center;
+    padding: 40px;
+}
+
+.section {
+    margin-bottom: 32px;
+}
+
+.section:last-child {
+    margin-bottom: 0;
+}
+
+.sectionTitle {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 16px 0;
+}
+
+.tableContainer {
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.table thead {
+    background-color: #f9fafb;
+}
+
+.table th {
+    text-align: left;
+    padding: 12px 16px;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #111827;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.productName {
+    font-weight: 500;
+}
+
+.quantity {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.notes {
+    color: #6b7280;
+    font-size: 0.8125rem;
+    max-width: 200px;
+}
+
+.usedBadge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.returnBadge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.totalsContainer {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.totalCard {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.totalHeader {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #bae6fd;
+}
+
+.totalItemName {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0c4a6e;
+}
+
+.totalDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.totalRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.totalLabel {
+    font-size: 0.875rem;
+    color: #475569;
+}
+
+.totalValue {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0c4a6e;
+}
+
+.netTotal {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #bae6fd;
+}
+
+.netTotal .totalLabel {
+    font-weight: 600;
+    color: #0c4a6e;
+}
+
+.netTotal .totalValue {
+    font-size: 1rem;
+    color: #0369a1;
+}
+
+.actions {
+    padding: 16px 24px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.closeActionButton {
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background-color: #f3f4f6;
+    color: #374151;
+}
+
+.closeActionButton:hover {
+    background-color: #e5e7eb;
+}
